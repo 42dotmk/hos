@@ -52,10 +52,13 @@ do_install() {
     # the repo keys, so the first sync needs no prompt; xbps ships them
     cp /var/db/xbps/keys/*.plist "$rootfs/var/db/xbps/keys/"
     for p in $(list IGNORE); do echo "ignorepkg=$p"; done > "$rootfs/etc/xbps.d/00-hos-ignore.conf"
+    # before runit is unpacked, so its /var/service symlink never lands
+    cp overlay/etc/xbps.d/05-hos-noextract.conf "$rootfs/etc/xbps.d/"
     bindfs
     XBPS_ARCH=x86_64 xbps-install -y -S -r "$rootfs" -c "$cache" \
         -R "$REPO" -R "$REPO/nonfree" $(list PACKAGES)
-    # runit-void's files hos replaces: none installed, so nothing to fight;
+    # runit-void's files hos replaces: none installed, so nothing to fight
+    # (runit's own /var/service symlink is held off by noextract above);
     # base-files' rc.conf & co come from overlay/ in stage
     echo "mkrootfs: $(xbps-query -r "$rootfs" -l | wc -l) packages in $rootfs"
 }
@@ -131,6 +134,12 @@ do_stage() {
         [ -x "$rootfs/etc/sv/$s/run" ] || die "SERVICES: no /etc/sv/$s/run in the rootfs"
         ln -s "/etc/sv/$s" "$rootfs/var/service/$s"
     done
+    # a directory where runit's files list says symlink: xbps must have
+    # been told (overlay/etc/xbps.d/05-hos-noextract.conf), or the next
+    # runit update on the installed system fails to unpack. pkgdb's check
+    # fails on exactly that mismatch.
+    XBPS_ARCH=x86_64 xbps-pkgdb -r "$rootfs" runit ||
+        die "/var/service: runit would not update over it, see 05-hos-noextract.conf"
 
     sed -i '/^VERSION/d' "$rootfs/etc/os-release"
     printf 'VERSION_ID=%s\nVERSION="%s"\n' "$VERSION" "$VERSION" >> "$rootfs/etc/os-release"

@@ -151,6 +151,20 @@ repository's key), and the four scripts `mkrootfs`, `mkpkg`, `mkiso`,
   around `hsm`. Service logs are under `/var/log/hsm/NAME/`. Runit is
   not init and never was pid 1 here; the `runit` package stays for `sv`
   and `chpst`.
+- **`/var/service` and the runit package.** Void's `runit` ships
+  `/var/service` as a symlink to `../run/runit/runsvdir/current`; hos
+  keeps a directory there. xbps cannot unpack a symlink over a non-empty
+  directory, so a runit update on an installed system failed with
+  "failed to extract file `./var/service': Directory not empty" and took
+  the whole `xbps-install -Su` with it. `overlay/etc/xbps.d/05-hos-noextract.conf`
+  (`noextract=/var/service`) keeps xbps off the path; `mkrootfs install`
+  copies it in before the first unpack, and stage ends with `xbps-pkgdb
+  runit`, which fails if the directory and the config ever disagree.
+  Reproduced and checked in a scratch root (`xbps-install -r`, runit
+  from the cache, forced reinstall): fails without the line, updates,
+  checks and removes cleanly with it. A system installed before this
+  needs the file dropped into `/etc/xbps.d` by hand once - the overlay
+  reaches only new ISOs.
 - **What replaced runit-void**: `overlay/etc/sv/agetty-tty{1,2,S0}`
   (run script without chpst — hsmd already gives each service its own
   session; `conf` holds `GETTY_ARGS`, tty1's has `-a hos` for the live
