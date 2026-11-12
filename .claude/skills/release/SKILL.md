@@ -30,9 +30,12 @@ default) and `--yes` to push without asking.
 
 ## Steps
 
-1. **Preflight.** The tree must be on `main`, clean, and equal to
-   `origin/main` after `git fetch --tags origin`. Anything else: stop
-   and say what is in the way (an unmerged branch is the user's call).
+1. **Preflight.** The tree must be on `main`, clean, and not behind
+   `origin/main` after `git fetch --tags origin`. Unpushed commits on
+   main are fine: they are built and tested here and go out with the
+   release push (pushed on their own they would trigger a release
+   without a changelog). Anything else: stop and say what is in the
+   way (an unmerged branch is the user's call).
    Then `relnotes check`: it names the host packages the build lacks;
    installing them needs sudo, so hand the user the command it prints.
    It also says whether vmtest can run here.
