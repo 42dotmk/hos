@@ -1,0 +1,141 @@
+#!/bin/sh
+# relnotes - the facts a hos release is written from (see SKILL.md).
+#
+#   relnotes check            the host has what `make iso` and vmtest need
+#   relnotes sync             clone or fast-forward every tool in PROJECTS
+#                             beside hos, at what github.com/42dotmk has
+#   relnotes next [PART]      the version after the latest v* tag
+#                             (patch, the default; minor; major)
+#   relnotes manifest         what the built image holds, to stdout:
+#                             "tool NAME VERSION COMMIT" per hackable tool,
+#                             "pkg NAME VERSION" per Void package
+#   relnotes diff [OLD [NEW]] what changed between two manifests (default:
+#                             the committed MANIFEST and the working one):
+#                             tool commits, package updates, hos commits
+#
+# Run from the hos tree. Knobs from the environment, as in the Makefile:
+# HACKABLE (..), PROJECTS (make print-projects), ORG (42dotmk), ROOTFS
+# (build/rootfs), REPODIR (build/repo).
+set -e
+
+cd "$(git rev-parse --show-toplevel)"
+: "${HACKABLE:=..}" "${ORG:=42dotmk}" "${ROOTFS:=build/rootfs}" "${REPODIR:=build/repo}"
+: "${PROJECTS:=$(make -s print-projects)}"
+die() { echo "relnotes: $*" >&2; exit 1; }
+
+check() {
+    miss=
+    need() { command -v "$1" >/dev/null 2>&1 || miss="$miss $2"; }
+    need xbps-install xbps;       need rsync rsync;        need cpio cpio
+    need zstd zstd;               need mksquashfs squashfs-tools
+    need grub-mkrescue grub;      need xorriso xorriso;    need mformat mtools
+    need python3 python3;         need readelf binutils;   need ssh-keygen openssh
+    [ -d /usr/lib/grub/x86_64-efi ] || miss="$miss grub-x86_64-efi"
+    [ -z "$miss" ] || die "missing on this host: sudo xbps-install -S$miss"
+    [ "$(id -u)" = 0 ] || grep -q "^$(id -un):" /etc/subuid ||
+        die "no /etc/subuid line for $(id -un): the build's user namespace needs one"
+    vm=
+    command -v qemu-system-x86_64 >/dev/null 2>&1 || vm="$vm qemu"
+    command -v isoinfo >/dev/null 2>&1 || vm="$vm cdrtools"
+    [ -z "$vm" ] || echo "relnotes: vmtest cannot run, missing:$vm"
+    [ -e /dev/kvm ] || echo "relnotes: vmtest cannot run, no /dev/kvm"
+    echo "relnotes: host ok"
+}
+
+# CI clones each tool's default branch from the org, so that commit is the
+# release: a local tree that is dirty, behind or ahead would build (and be
+# described as) something else.
+sync() {
+    for p in $PROJECTS; do
+        d=$HACKABLE/$p url=https://github.com/$ORG/$p
+        want=$(git ls-remote "$url" HEAD | cut -f1)
+        [ -n "$want" ] || die "$url: cannot read HEAD (CI would leave $p out)"
+        if [ ! -d "$d/.git" ]; then
+            git clone -q --recurse-submodules --shallow-submodules "$url" "$d"
+        else
+            [ -z "$(git -C "$d" status --porcelain --untracked-files=no)" ] ||
+                die "$d has uncommitted changes: commit and push them, or stash"
+            if [ "$(git -C "$d" rev-parse HEAD)" != "$want" ]; then
+                git -C "$d" fetch -q --tags "$url" HEAD
+                git -C "$d" merge -q --ff-only FETCH_HEAD ||
+                    die "$d has commits $url lacks: push them first"
+                git -C "$d" submodule update -q --init --recursive
+            fi
+        fi
+        [ "$(git -C "$d" rev-parse HEAD)" = "$want" ] ||
+            die "$d is ahead of $url: push it first"
+        echo "$p $(git -C "$d" log -1 --format='%h %s')"
+    done
+}
+
+next() {
+    last=$(git tag -l 'v*' --sort=-v:refname | head -1)
+    IFS=. read -r M m p <<EOF
+${last#v}
+EOF
+    : "${M:=0}" "${m:=0}" "${p:=0}"
+    case ${1:-patch} in
+    major) M=$((M + 1)) m=0 p=0 ;;
+    minor) m=$((m + 1)) p=0 ;;
+    patch) p=$((p + 1)) ;;
+    *) die "next: patch, minor or major" ;;
+    esac
+    echo "v$M.$m.$p"
+}
+
+manifest() {
+    [ -d "$ROOTFS/var/db/xbps" ] || die "$ROOTFS: no rootfs, build first"
+    for p in $PROJECTS; do
+        f=$(ls "$REPODIR/$p"-[0-9]*.xbps 2>/dev/null | head -1)
+        [ -n "$f" ] || die "$REPODIR: no package for $p, build first"
+        v=${f##*/"$p"-}
+        echo "tool $p ${v%.*.xbps} $(git -C "$HACKABLE/$p" rev-parse HEAD)"
+    done
+    # "ii name-1.2_3  description" -> "pkg name 1.2_3"; a version has no dash
+    xbps-query -r "$ROOTFS" -l | awk '{ print $2 }' | sed 's/-\([^-]*\)$/ \1/' |
+        awk -v skip=" $PROJECTS hackable-fonts " 'index(skip, " " $1 " ") == 0 { print "pkg", $1, $2 }' |
+        LC_ALL=C sort
+}
+
+diff() {
+    old=$(mktemp) new=${2:-MANIFEST}
+    trap 'rm -f "$old"' EXIT
+    if [ -n "$1" ]; then cat "$1" > "$old"; else git show HEAD:MANIFEST > "$old" 2>/dev/null ||:; fi
+    [ -f "$new" ] || die "$new: no manifest, run relnotes manifest > MANIFEST"
+    last=$(git tag -l 'v*' --sort=-v:refname | head -1)
+
+    echo "== hos since ${last:-the beginning}"
+    git log --no-merges --format='- %s' ${last:+"$last"..HEAD}
+    [ -s "$old" ] || { echo; echo "== no earlier MANIFEST: this release is the baseline, nothing to compare"; return; }
+
+    echo; echo "== tools"
+    awk '$1 == "tool"' "$new" | while read -r _ p v c; do
+        set -- $(awk -v p="$p" '$1 == "tool" && $2 == p { print $3, $4 }' "$old")
+        if [ -z "$2" ]; then echo "$p $v (new)"
+        elif [ "$2" != "$c" ]; then
+            echo "$p $1 -> $v"
+            git -C "$HACKABLE/$p" log --no-merges --format='  - %s' "$2..$c" 2>/dev/null ||
+                echo "  (history from $2 not in the local clone)"
+        fi
+    done
+    awk 'NR == FNR { if ($1 == "tool") n[$2]; next } $1 == "tool" && !($2 in n) { print $2, $3, "(removed)" }' "$new" "$old"
+
+    echo; echo "== packages"
+    awk 'NR == FNR { if ($1 == "pkg") o[$2] = $3; next }
+        $1 != "pkg" { next }
+        { seen[$2] }
+        !($2 in o) { add = add "\n  " $2 " " $3; next }
+        o[$2] != $3 { up = up "\n  " $2 " " o[$2] " -> " $3 }
+        END {
+            for (p in o) if (!(p in seen)) rm = rm "\n  " p " " o[p]
+            if (up) print "updated:" up; if (add) print "added:" add; if (rm) print "removed:" rm
+            if (!up && !add && !rm) print "no change"
+        }' "$old" "$new"
+}
+
+case $1 in
+check | sync | manifest) "$1" ;;
+next) next "$2" ;;
+diff) diff "$2" "$3" ;;
+*) die "usage: relnotes check | sync | next [patch|minor|major] | manifest | diff [OLD [NEW]]" ;;
+esac

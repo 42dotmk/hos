@@ -89,6 +89,15 @@ repository's key), and the four scripts `mkrootfs`, `mkpkg`, `mkiso`,
   initramfs and console logs
   land in `build/vm/`. This is the check to run after touching `init/`,
   `overlay/etc/hsm` or hsm.
+- `/release [patch|minor|major]` (`.claude/skills/release`) — cut a
+  version: tools synced to what github.com/42dotmk has, a fresh rootfs
+  (`make -W PACKAGES iso`), vmtest, then `MANIFEST` (every tool with
+  its commit, every Void package with its version; its diff between
+  releases is the change list, `relnotes diff` prints it) and a
+  written `CHANGELOG.md` entry, committed and pushed to main. CI does
+  the publishing: it takes the version from the changelog's top
+  `## vX.Y.Z` when that is newer than every tag and that section as
+  the release notes (`--generate-notes` without one).
 - Knobs: `VERSION=` (default `git describe`; names the ISO, lands in
   os-release), `REPO=`, `PROJECTS=`, `FONTSRC=`/`BGSRC=` (default the
   vendored `fonts/`, `backgrounds/`), `NS=`.

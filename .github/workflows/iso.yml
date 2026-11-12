@@ -7,8 +7,9 @@
 # chroot). Every sibling project is cloned from github.com/42dotmk — all
 # of them must be pushed there; fonts and backgrounds are vendored in this
 # repo. The version is the latest v* tag bumped (patch by default;
-# workflow_dispatch can pick minor/major), and the release is created with
-# that tag on the built commit. The repository signature needs the
+# workflow_dispatch can pick minor/major; a CHANGELOG.md whose top "## vX.Y.Z"
+# is newer than every tag names it instead, and its section becomes the
+# release notes), and the release is created with that tag on the built commit. The repository signature needs the
 # XBPS_PRIVKEY secret: the private half of hos-repo.pub (PEM); Pages must
 # be set to deploy from GitHub Actions.
 name: iso
@@ -93,7 +94,15 @@ jobs:
             minor) m=$((m + 1)); p=0 ;;
             *)     p=$((p + 1)) ;;
           esac
-          echo "VERSION=v$M.$m.$p" | tee -a "$GITHUB_ENV"
+          version=v$M.$m.$p
+          # a changelog written ahead for a version newer than every tag
+          # names this release (the release skill writes one)
+          top=$(sed -n 's/^## \(v[0-9][0-9.]*\).*/\1/p' CHANGELOG.md 2>/dev/null | head -1)
+          if [ -n "$top" ] && [ "$top" != "$last" ] &&
+             [ "$(printf '%s\n' "$last" "$top" | sort -V | tail -1)" = "$top" ]; then
+            version=$top
+          fi
+          echo "VERSION=$version" | tee -a "$GITHUB_ENV"
 
       - name: Build the ISO
         run: make iso VERSION="$VERSION"
@@ -118,8 +127,12 @@ jobs:
         run: |
           iso="hos-$VERSION-x86_64.iso"
           sha256sum "$iso" > "$iso.sha256"
+          # the notes are this version's section of CHANGELOG.md when it
+          # has one, GitHub's commit list otherwise
+          awk -v v="$VERSION" '$1 == "##" { on = ($2 == v); next } on' CHANGELOG.md > /tmp/notes.md 2>/dev/null ||:
+          if grep -q '[^[:space:]]' /tmp/notes.md; then notes="--notes-file /tmp/notes.md"; else notes=--generate-notes; fi
           gh release create "$VERSION" "$iso" "$iso.sha256" \
-            --target "$GITHUB_SHA" --title "hos $VERSION" --generate-notes
+            --target "$GITHUB_SHA" --title "hos $VERSION" $notes
 
   pages:
     needs: iso
