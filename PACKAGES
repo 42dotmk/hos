@@ -107,9 +107,12 @@ acpid
 # alsamixer/amixer beside pipewire; xrandr for external monitors (hbg and
 # hwm read the same RandR state); bluetoothd + bluetoothctl (its D-Bus
 # policy admits the bluetooth group, mkrootfs puts the user in it);
-# chronyd keeps the clock, a service each
+# chronyd keeps the clock, a service each; autorandr is hwm's display
+# key (Mod+Shift+d, XF86Display), playerctl its media keys
 alsa-utils
 xrandr
+autorandr
+playerctl
 bluez
 chrony
 
