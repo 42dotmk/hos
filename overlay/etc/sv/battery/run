@@ -1,0 +1,52 @@
+#!/bin/sh
+# hos battery guard. There is no UPower or elogind here, so this is the
+# system's low-battery action: on battery power (no mains online, no battery
+# charging) and at or under $limit percent, power off cleanly instead of
+# letting the firmware cut power at 0%. The warnings before that are
+# batsignal's, a service of the user's hsmd (/etc/skel/.config/hsm/sv).
+# Without a battery (a desktop, qemu) it sleeps. Log: /var/log/hsm/battery.
+limit=3 # percent; UPower's default is 2, one more for the 20 s poll
+every=20
+ps=/sys/class/power_supply
+while :; do
+    now=0 full=0 seen=0 external=0
+    for d in "$ps"/*; do
+        [ -r "$d/type" ] || continue
+        read -r type <"$d/type"
+        case $type in
+        Mains)
+            [ -r "$d/online" ] && read -r online <"$d/online" && [ "$online" = 1 ] && external=1
+            ;;
+        Battery)
+            # BAT* only: HID batteries (mice, keyboards) are type Battery too
+            case ${d##*/} in BAT*) ;; *) continue ;; esac
+            seen=1
+            [ -r "$d/status" ] && read -r status <"$d/status" || status=Unknown
+            case $status in Charging | Full) external=1 ;; esac
+            if [ -r "$d/energy_now" ] && [ -r "$d/energy_full" ]; then
+                read -r n <"$d/energy_now" && read -r f <"$d/energy_full"
+            elif [ -r "$d/charge_now" ] && [ -r "$d/charge_full" ]; then
+                read -r n <"$d/charge_now" && read -r f <"$d/charge_full"
+            elif [ -r "$d/capacity" ]; then
+                read -r n <"$d/capacity" && f=100
+            else
+                continue
+            fi
+            now=$((now + n)) full=$((full + f))
+            ;;
+        esac
+    done
+    if [ "$seen" = 0 ]; then
+        sleep 3600
+        continue
+    fi
+    if [ "$full" -gt 0 ] && [ "$external" = 0 ]; then
+        pct=$((100 * now / full))
+        if [ "$pct" -le "$limit" ]; then
+            echo "battery at $pct% and discharging: powering off"
+            poweroff
+            sleep 120
+        fi
+    fi
+    sleep "$every"
+done

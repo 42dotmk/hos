@@ -92,6 +92,9 @@ alsa-lib
 vulkan-loader
 # hai's notify tool execs notify-send; hnd is the daemon behind it
 libnotify
+# low-battery warnings, a service of the user's hsmd (/etc/skel/.config/hsm/sv);
+# the poweroff at 3% is /etc/sv/battery, a shell loop over sysfs
+batsignal
 # sound: hwm's autostart runs pipewire; overlay/etc/pipewire/pipewire.conf.d
 # makes it launch wireplumber and pipewire-pulse itself. hwm's volume keys
 # run wpctl, its brightness keys brightnessctl

@@ -9,3 +9,4 @@ NetworkManager
 acpid
 bluetoothd
 chronyd
+battery

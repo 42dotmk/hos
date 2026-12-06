@@ -157,6 +157,15 @@ repository's key), and the four scripts `mkrootfs`, `mkpkg`, `mkiso`,
   autologin, hos-install seds it out), `overlay/etc/rc.conf`,
   `/etc/hostname`, `/etc/locale.conf`. Two ttys is simply two services
   in `SERVICES`, no `down` files.
+- **Battery.** No UPower or elogind on hos, so `overlay/etc/sv/battery/run`
+  (in `SERVICES`) is the low-battery action: a sh loop over
+  `/sys/class/power_supply` every 20 s that runs `poweroff` at <= 3% when no
+  mains is online and no battery is charging; without a `BAT*` it sleeps.
+  The warnings are batsignal's (`PACKAGES`), started by the user's hsmd from
+  `overlay/etc/skel/.config/hsm/sv/batsignal/run` (`-n` set to the BAT*
+  names found; `-i` so a machine without one is fine). Both sides of the
+  author's Void laptop do the same with `/etc/sv/upowerd` + poweralertd,
+  which need elogind, hence the shell version here.
 - **Live user** is baked into the rootfs at stage (`useradd` in a
   chroot), not created at boot; `/etc/skel` (overlay: `.xinitrc` = `exec
   hwm`, a stub `.zshrc`, backgrounds) is what it gets. The live session

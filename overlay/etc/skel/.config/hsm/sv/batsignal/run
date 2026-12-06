@@ -1,0 +1,8 @@
+#!/bin/sh
+# batsignal: low-battery warnings as notifications (through hnd) at 20, 10
+# and 5 percent. Only the warnings: the poweroff at 3% is the system's
+# battery service (/etc/sv/battery), which needs no session. A service of
+# the user's hsmd, which hwm's autostart runs. -e: notifications expire;
+# -i: no battery (a desktop, qemu) is not an error, it waits for one.
+bats=$(cd /sys/class/power_supply 2>/dev/null && ls -d BAT* 2>/dev/null | paste -sd,)
+exec batsignal -e -i -w 20 -c 10 -d 5 -m 30 ${bats:+-n "$bats"}

@@ -125,7 +125,10 @@ The ISO is a complete desktop for real hardware, not a demo:
 - **Laptop keys and lid.** acpid: lid close and the sleep button
   suspend through `zzz`, the power button powers off, brightness keys
   step the backlight (brightnessctl, which hwm's own bindings use too).
-  htray shows the battery.
+- **Battery.** htray shows it; batsignal warns through hnd at 20, 10
+  and 5 percent; at 3 percent on battery power the `battery` service
+  powers off cleanly before the firmware cuts power. No UPower, no
+  elogind: a shell loop over `/sys/class/power_supply`.
 - **Input and display.** libinput for touchpads, the kernel's
   modesetting driver for Intel, AMD and nouveau, `xrandr` for external
   monitors; hbg paints each of them.
@@ -155,9 +158,10 @@ The ISO is a complete desktop for real hardware, not a demo:
   `poweroff`, `reboot`, ctrl-alt-del or a signal stops everything,
   runs `/etc/hsm/shutdown` and calls reboot(2). Service logs are under
   `/var/log/hsm/NAME/`.
-- **Two gettys, eight services.** `agetty-tty1` (autologin on the
+- **Two gettys, nine services.** `agetty-tty1` (autologin on the
   live system), `agetty-tty2`, udevd, dbus, NetworkManager, acpid,
-  bluetoothd and chronyd. That is the whole `SERVICES` file. The lid
+  bluetoothd, chronyd and `battery` (hos's, in `overlay/etc/sv`: the
+  low-battery poweroff). That is the whole `SERVICES` file. The lid
   and the sleep button suspend through hos's own `zzz` (hooks in
   `/etc/zzz.d`), the power button powers off; NetworkManager runs
   without polkit, so `nmcli` works for any local user.
@@ -165,7 +169,10 @@ The ISO is a complete desktop for real hardware, not a demo:
   from a profile script; an installed hos logs in at **xdm** instead
   (the greeter on tty7, `/etc/X11/xdm`), which runs the same
   `~/.xinitrc`. It execs hwm, whose autostart list brings up hbg,
-  htray, hnd, screen locking, the keyboard layout, pipewire and haid.
+  htray, hnd, screen locking, the keyboard layout, pipewire and the
+  session's own hsmd, which runs the user's services from
+  `~/.config/hsm/sv`: batsignal from `/etc/skel`, haid once
+  `hos-setup service` adds it.
 
 ## Packages
 
