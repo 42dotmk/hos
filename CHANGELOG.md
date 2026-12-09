@@ -1,5 +1,52 @@
 # Changelog
 
+## v0.1.4 - 2026-12-09
+
+Every hackable tool now carries a real version number, and the
+assistant, hai, takes its biggest step yet: it can log in to MCP
+servers, remembers facts across conversations and no longer stops to
+ask before each command. Rebuilt on today's Void packages, Linux
+6.18.67 among them.
+
+### Tools
+
+- **hai** 0.0.0.14 → 0.1.0:
+  - MCP servers that need a login work: `hai mcp add NAME URL` adds
+    one and opens the sign-in in hweb, `hai mcp auth NAME` logs in
+    again, `hai mcp remove NAME` drops it; tokens refresh on their own.
+    An MCP server's tools load only when the agent needs them, so a
+    big server no longer weighs on every request.
+  - Auto is now the default mode: the agent runs tools without asking
+    (the deny list still holds). `hai mode ask`, or `autonomous = 0`
+    in hai.conf, brings the questions back.
+  - Memory: facts the agent saves are kept across conversations.
+  - Better at long work: the conversation is measured against the
+    model's window, old tool output is pruned and long sessions are
+    summarized instead of cut off; project instruction files are read
+    the way Claude Code reads them.
+  - Safer coding tools: `apply` asks before writing and refuses a
+    patch that is already applied, and edits cannot clobber each
+    other.
+  - `haid` can sleep and wake: new work pauses, and a restart is
+    survived.
+  - A Go port of hai is in the tree; the image still runs the C one.
+- **hwm** 0.1.0.22 → 0.1.1: Print takes a screenshot with flameshot,
+  which is not part of the image - `sudo xbps-install flameshot` to use it.
+- **hml** 0.2.0.14 → 0.2.1: ships a skill that teaches AI agents to
+  read, search, tag, reply and send mail with hml.
+- **hed** 2.0.3, **hmenu**, **hnd**, **hsm**, **hterm**, **htray**,
+  **hws** 0.1.1, **hbg**, **hstt**, **hweb** 0.1.0: tagged releases of
+  what v0.1.3 already shipped, no code changes.
+
+### Packages
+
+- Linux 6.18.67, libgcrypt 1.12.4, liblzma 5.8.5, libusb 1.0.30,
+  libpaper 2.3.0, and CUPS and Ghostscript rebuilds.
+
+### Updating
+
+- `sudo xbps-install -Su`, then reboot for the new kernel.
+
 ## v0.1.3 - 2026-12-06
 
 System updates work again: an installed hos no longer fails the whole

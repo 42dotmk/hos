@@ -1,16 +1,16 @@
-tool hed 2.0.2.6_1 97a4a16c6e2b1823ffdc45d6c9c27977bd96eca1
-tool hterm 0.1.0.5_1 6624f1f5b0d5ccbe9e868b3cf0e86e1c68f0d10f
-tool hwm 0.1.0.22_1 36c69a9244156b64ec49399dc7e00610c79c6c28
-tool hws 0.1.0.3_1 b9fc09aab1b2bf3709316fab4d5a0f72f32d8974
-tool htray 0.1.0.5_1 ce1a6c750417d7173e82600aa9498107ed7d3b2b
-tool hnd 0.1.0.4_1 1e91a06250b6b5fc9a98181ad9475995ddab0613
-tool hmenu 0.1.0.18_1 cb7a40631d58444fc34733f580337d25b8f4b217
-tool hsm 0.1.0.3_1 ce60d9a41e5304973bf8a7a759e3eff34f994c44
-tool hml 0.2.0.14_1 7bef1b6283df2fd36ec4bcf4751cef57234f189c
-tool hstt 0.0.0.9_1 afc79763fc369ab44189ed35989795a17214ed90
-tool hweb 0.0.0.21_1 cf70ab8dbaa8073569a251e71a5a5e71de135a25
-tool hbg 0.0.0.2_1 0cf26af2bf36e5ddc49b5bd99ac2259d1093d922
-tool hai 0.0.0.14_1 68b82af3acc0675c1d3df236051fcfd90d9f48f8
+tool hed 2.0.3_1 97a4a16c6e2b1823ffdc45d6c9c27977bd96eca1
+tool hterm 0.1.1_1 6624f1f5b0d5ccbe9e868b3cf0e86e1c68f0d10f
+tool hwm 0.1.1_1 ad0b2b407a1dd5ff2eec95883906ece54709e135
+tool hws 0.1.1_1 b9fc09aab1b2bf3709316fab4d5a0f72f32d8974
+tool htray 0.1.1_1 ce1a6c750417d7173e82600aa9498107ed7d3b2b
+tool hnd 0.1.1_1 1e91a06250b6b5fc9a98181ad9475995ddab0613
+tool hmenu 0.1.1_1 cb7a40631d58444fc34733f580337d25b8f4b217
+tool hsm 0.1.1_1 ce60d9a41e5304973bf8a7a759e3eff34f994c44
+tool hml 0.2.1_1 57be47fcf17a96ae1caec9a4e8005669640a56d2
+tool hstt 0.1.0_1 afc79763fc369ab44189ed35989795a17214ed90
+tool hweb 0.1.0_1 cf70ab8dbaa8073569a251e71a5a5e71de135a25
+tool hbg 0.1.0_1 0cf26af2bf36e5ddc49b5bd99ac2259d1093d922
+tool hai 0.1.0_1 99a53bb1c79796724584ba41d96e00458366ea44
 pkg MesaLib-devel 26.2.8_1
 pkg NetworkManager 1.58.1_2
 pkg SDL2 2.32.10_1
@@ -62,7 +62,7 @@ pkg coreutils 9.4_3
 pkg cpio 2.15_1
 pkg cppdap 1.58.0+a_1
 pkg ctags 6.2.1_1
-pkg cups-devel 2.4.20_1
+pkg cups-devel 2.4.20_2
 pkg curl 8.23.0_2
 pkg dash 0.5.12_3
 pkg dbus 1.16.4_1
@@ -224,7 +224,7 @@ pkg libcap-progs 2.78_1
 pkg libcdparanoia 10.2_15
 pkg libcolord 1.4.7_1
 pkg libcrypto3 3.5.10_1
-pkg libcups 2.4.20_1
+pkg libcups 2.4.20_2
 pkg libcurl 8.23.0_2
 pkg libcurl-devel 8.23.0_2
 pkg libdatrie 0.2.14_1
@@ -259,14 +259,14 @@ pkg libgbm 26.2.8_1
 pkg libgbm-devel 26.2.8_1
 pkg libgcc 14.2.1+20250405_4
 pkg libgcc-devel 14.2.1+20250405_4
-pkg libgcrypt 1.12.2_1
+pkg libgcrypt 1.12.4_1
 pkg libgit2-1.9 1.9.7_1
 pkg libglib-devel 2.88.3_1
 pkg libglvnd 1.7.0_1
 pkg libglvnd-devel 1.7.0_1
 pkg libgomp 14.2.1+20250405_4
 pkg libgpg-error 1.62_1
-pkg libgs 10.08.0_1
+pkg libgs 10.08.0_2
 pkg libgudev 238_1
 pkg libgudev-devel 238_1
 pkg libgusb 0.4.9_1
@@ -293,8 +293,8 @@ pkg liblilv 0.28.0_1
 pkg libllvm22 22.1.8_1
 pkg libltdl 2.4.7_8
 pkg liblz4 1.10.0_1
-pkg liblzma 5.8.4_1
-pkg liblzma-devel 5.8.4_1
+pkg liblzma 5.8.5_1
+pkg liblzma-devel 5.8.5_1
 pkg libmagic 5.46_2
 pkg libmanette 0.2.6_1
 pkg libmcpp 2.7.2_8
@@ -314,7 +314,7 @@ pkg libnotify 0.8.9_1
 pkg libogg 1.3.6_1
 pkg libogg-devel 1.3.6_1
 pkg libopenjpeg2 2.5.4_1
-pkg libpaper 1.1.29_1
+pkg libpaper 2.3.0_1
 pkg libpcap 1.11.1_1
 pkg libpciaccess 0.19_1
 pkg libpciaccess-devel 0.19_1
@@ -371,10 +371,10 @@ pkg libtirpc 1.3.8_2
 pkg libunbound 1.26.2_1
 pkg libunistring 1.0_1
 pkg libunistring-devel 1.0_1
-pkg libusb 1.0.29_1
+pkg libusb 1.0.30_1
 pkg libusb-compat 0.1.8_1
 pkg libusb-compat-devel 0.1.8_1
-pkg libusb-devel 1.0.29_1
+pkg libusb-devel 1.0.30_1
 pkg libutempter 1.2.1_2
 pkg libuuid 2.41.4_1
 pkg libuuid-devel 2.41.4_1
@@ -417,7 +417,7 @@ pkg linux-firmware-broadcom 20260810_1
 pkg linux-firmware-intel 20260810_1
 pkg linux-firmware-network 20260810_1
 pkg linux-firmware-nvidia 20260810_1
-pkg linux6.18 6.18.66_1
+pkg linux6.18 6.18.67_1
 pkg llhttp 9.4.1_1
 pkg lua54 5.4.9_1
 pkg lzo 2.10_3
